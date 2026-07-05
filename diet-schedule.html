@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- skill:chrome -->
+<style>
+/* Credit line — bottom-right */
+.design-ui-credit {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  font: 11px/1 system-ui, sans-serif;
+  color: rgba(128,128,128,0.5);
+  pointer-events: none;
+  z-index: 2147483647;
+  transition: opacity 0.4s ease;
+  user-select: none;
+  letter-spacing: 0.02em;
+}
+
+/* Hide chrome on touch devices */
+@media (hover: none) {
+  .design-ui-credit { display: none; }
+}
+
+/* Print fixes */
+@media print {
+  * {
+    transition: none !important;
+    animation: none !important;
+    box-shadow: none !important;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .design-ui-credit { display: none !important; }
+}
+
+</style>
+<script>
+(function () {
+    // Design-ui pages are single compositions, so the whole body is editable.
+    function markEditable() {
+        document.body.classList.add('artifact-editable');
+    }
+
+    // Credit badge with idle-fade. Hover devices only.
+    function initChromeUI() {
+        if (!matchMedia('(hover: hover)').matches) return;
+
+        var credit = document.createElement('div');
+        credit.className = 'design-ui-credit';
+        credit.setAttribute('aria-hidden', 'true');
+        credit.innerHTML = '\u{1F49C} by ClickUp Brain';
+        document.body.appendChild(credit);
+
+        var timer = null;
+        var fade = function (out) { credit.style.opacity = out ? '0' : ''; };
+        fade(true);
+        var show = function () {
+            fade(false);
+            clearTimeout(timer);
+            timer = setTimeout(function () { fade(true); }, 3000);
+        };
+        document.addEventListener('mousemove', show);
+        show();
+    }
+
+    function init() {
+        markEditable();
+        initChromeUI();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+
+</script>
+<!-- /skill:chrome -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Diet Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: oklch(98% 0.008 75);
+    --surface: oklch(100% 0.003 75);
+    --surface-alt: oklch(96% 0.012 75);
+    --text: oklch(20% 0.01 75);
+    --text-secondary: oklch(45% 0.01 75);
+    --text-muted: oklch(60% 0.008 75);
+    --accent: oklch(65% 0.18 55);
+    --accent-light: oklch(92% 0.06 55);
+    --accent-dark: oklch(50% 0.15 55);
+    --protein: oklch(55% 0.15 155);
+    --protein-light: oklch(92% 0.05 155);
+    --calories: oklch(60% 0.16 35);
+    --calories-light: oklch(93% 0.04 35);
+    --border: oklch(90% 0.01 75);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --checked-bg: oklch(95% 0.03 155);
+    --sat-accent: oklch(60% 0.14 250);
+    --sat-light: oklch(94% 0.04 250);
+    --sun-accent: oklch(58% 0.14 155);
+    --sun-light: oklch(93% 0.04 155);
+    --monthly-accent: oklch(58% 0.15 320);
+    --monthly-light: oklch(94% 0.04 320);
+    --weekly-accent: oklch(58% 0.16 85);
+    --weekly-light: oklch(94% 0.05 85);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px;
+    font-optical-sizing: auto;
+  }
+
+  .container { max-width: 640px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 32px; }
+  header h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 6px; }
+  header p { font-size: 0.875rem; color: var(--text-muted); }
+
+  .goal-strip { display: flex; gap: 12px; justify-content: center; margin-bottom: 32px; flex-wrap: wrap; }
+  .goal-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; text-align: center; min-width: 90px; }
+  .goal-item .value { font-size: 1.1rem; font-weight: 700; color: var(--accent-dark); }
+  .goal-item .label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+  .tabs { display: flex; gap: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 5px; margin-bottom: 24px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 1; min-width: 36px; padding: 10px 4px; border: none; background: transparent; border-radius: 10px; font-family: inherit; font-size: 0.7rem; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 200ms var(--ease-out); text-align: center; white-space: nowrap; }
+  .tab:hover { background: var(--surface-alt); }
+  .tab.active { background: var(--accent); color: oklch(100% 0 0); font-weight: 600; box-shadow: 0 2px 8px oklch(65% 0.18 55 / 0.3); }
+  .tab .day-num { display: block; font-size: 0.58rem; opacity: 0.7; margin-top: 2px; }
+
+  .day-content, .monthly-content, .weekly-content { display: none; animation: fadeIn 300ms var(--ease-out); }
+  .day-content.active, .monthly-content.active, .weekly-content.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .meal-section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .meal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .meal-header h3 { font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .meal-time { font-size: 0.7rem; color: var(--text-muted); background: var(--surface-alt); padding: 3px 8px; border-radius: 6px; }
+
+  .meal-items { list-style: none; margin-bottom: 4px; }
+  .meal-item { padding: 10px 12px; font-size: 0.9rem; color: var(--text-secondary); display: flex; align-items: center; gap: 12px; border-radius: 10px; cursor: pointer; transition: all 150ms var(--ease-out); user-select: none; margin-bottom: 4px; }
+  .meal-item:hover { background: var(--surface-alt); }
+  .meal-item.eaten { background: var(--checked-bg); }
+  .meal-item.eaten .item-text { color: var(--protein); font-weight: 500; }
+  .meal-item.eaten .item-check { background: var(--protein); border-color: var(--protein); }
+  .meal-item.eaten .item-check::after { content: '✓'; color: white; font-size: 0.7rem; font-weight: 700; }
+  .meal-item.eaten .item-protein { opacity: 1; color: var(--protein); font-weight: 600; }
+
+  .item-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 150ms var(--ease-out); }
+  .item-text { flex: 1; }
+  .item-protein { font-size: 0.75rem; color: var(--text-muted); opacity: 0.6; transition: all 150ms var(--ease-out); white-space: nowrap; }
+
+  .daily-total { background: var(--surface); border: 2px solid var(--border); border-radius: 16px; padding: 24px; text-align: center; margin-top: 24px; transition: border-color 300ms var(--ease-out); }
+  .daily-total.goal-hit { border-color: var(--protein); }
+  .daily-total h3 { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px; }
+  .total-grid { display: flex; justify-content: center; gap: 32px; }
+  .total-item .number { font-size: 1.75rem; font-weight: 700; font-feature-settings: 'tnum'; transition: all 300ms var(--ease-out); }
+  .total-item .number.protein-num { color: var(--protein); }
+  .total-item .number.cal-num { color: var(--calories); }
+  .total-item .unit { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  .progress-bar { margin-top: 16px; background: var(--surface-alt); border-radius: 8px; height: 8px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 8px; background: var(--protein); transition: width 400ms var(--ease-out); }
+  .progress-label { font-size: 0.7rem; color: var(--text-muted); margin-top: 6px; text-align: right; }
+  .progress-label.hit { color: var(--protein); font-weight: 600; }
+
+  .reset-btn { margin-top: 12px; border: none; background: var(--surface-alt); color: var(--text-muted); font-family: inherit; font-size: 0.7rem; padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: all 150ms var(--ease-out); }
+  .reset-btn:hover { background: var(--border); color: var(--text-secondary); }
+
+  .tip-box { background: var(--accent-light); border-radius: 10px; padding: 12px 16px; font-size: 0.8rem; color: var(--accent-dark); margin-top: 12px; text-align: center; }
+
+  /* Weekend */
+  .weekend-banner { border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+  .weekend-banner.sat { background: var(--sat-light); }
+  .weekend-banner.sun { background: var(--sun-light); }
+  .weekend-banner .banner-icon { font-size: 1.5rem; }
+  .weekend-banner .banner-text h2 { font-size: 1rem; font-weight: 700; margin-bottom: 2px; }
+  .weekend-banner.sat .banner-text h2 { color: var(--sat-accent); }
+  .weekend-banner.sun .banner-text h2 { color: var(--sun-accent); }
+  .weekend-banner .banner-text p { font-size: 0.75rem; color: var(--text-muted); }
+
+  .time-block { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-bottom: 12px; transition: all 200ms var(--ease-out); }
+  .time-block.completed { opacity: 0.6; background: oklch(97% 0.01 155); }
+  .time-block-header { display: flex; align-items: center; gap: 12px; cursor: pointer; user-select: none; }
+  .time-block-check { width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 150ms var(--ease-out); }
+  .time-block.completed .time-block-check { background: var(--protein); border-color: var(--protein); }
+  .time-block.completed .time-block-check::after { content: '✓'; color: white; font-size: 0.8rem; font-weight: 700; }
+  .time-block.completed .block-title { text-decoration: line-through; color: var(--text-muted); }
+  .block-info { flex: 1; }
+  .block-time { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; }
+  .block-title { font-size: 0.9rem; font-weight: 600; color: var(--text); transition: all 150ms var(--ease-out); }
+  .block-tasks { margin-top: 8px; padding-left: 36px; list-style: none; }
+  .block-tasks li { font-size: 0.8rem; color: var(--text-muted); padding: 3px 0; display: flex; align-items: center; gap: 6px; }
+  .block-tasks li::before { content: '·'; font-weight: 700; color: var(--border); }
+
+  .weekend-progress { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; margin-top: 20px; text-align: center; }
+  .weekend-progress .wp-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; margin-bottom: 8px; }
+  .weekend-progress .wp-bar { background: var(--surface-alt); border-radius: 8px; height: 10px; overflow: hidden; }
+  .weekend-progress .wp-fill { height: 100%; border-radius: 8px; transition: width 400ms var(--ease-out); }
+  .weekend-progress .wp-fill.sat-fill { background: var(--sat-accent); }
+  .weekend-progress .wp-fill.sun-fill { background: var(--sun-accent); }
+  .weekend-progress .wp-count { font-size: 0.8rem; font-weight: 600; margin-top: 8px; color: var(--text-secondary); }
+
+  .free-time-block { background: oklch(96% 0.02 75); border: 1px dashed var(--border); border-radius: 14px; padding: 20px; text-align: center; margin-bottom: 12px; }
+  .free-time-block .ft-icon { font-size: 1.5rem; margin-bottom: 6px; }
+  .free-time-block .ft-title { font-size: 0.9rem; font-weight: 600; color: var(--text-secondary); }
+  .free-time-block .ft-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+  .bag-checklist { background: var(--sun-light); border-radius: 12px; padding: 16px 20px; margin-top: 16px; }
+  .bag-checklist h4 { font-size: 0.8rem; font-weight: 600; margin-bottom: 10px; color: var(--sun-accent); }
+  .bag-checklist ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+  .bag-checklist li { background: var(--surface); padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 500; }
+
+  /* Weekly & Monthly shared */
+  .shop-banner { border-radius: 14px; padding: 16px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+  .shop-banner.weekly { background: var(--weekly-light); }
+  .shop-banner.monthly { background: var(--monthly-light); }
+  .shop-banner .banner-icon { font-size: 1.5rem; }
+  .shop-banner .banner-text h2 { font-size: 1rem; font-weight: 700; margin-bottom: 2px; }
+  .shop-banner.weekly .banner-text h2 { color: var(--weekly-accent); }
+  .shop-banner.monthly .banner-text h2 { color: var(--monthly-accent); }
+  .shop-banner .banner-text p { font-size: 0.75rem; color: var(--text-muted); }
+
+  .shop-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  .shop-card h3 { font-size: 0.9rem; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+  .shop-list { list-style: none; }
+  .shop-list li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; color: var(--text-secondary); }
+  .shop-list li:last-child { border-bottom: none; }
+
+  .s-check { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 150ms var(--ease-out); }
+  .s-check:hover { border-color: var(--weekly-accent); }
+  .s-check.checked { background: var(--weekly-accent); border-color: var(--weekly-accent); }
+  .s-check.checked::after { content: '✓'; color: white; font-size: 0.7rem; font-weight: 700; }
+  .s-check.checked + .s-text { text-decoration: line-through; color: var(--text-muted); }
+  .s-text { transition: all 150ms var(--ease-out); }
+
+  .m-check { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 150ms var(--ease-out); }
+  .m-check:hover { border-color: var(--monthly-accent); }
+  .m-check.checked { background: var(--monthly-accent); border-color: var(--monthly-accent); }
+  .m-check.checked::after { content: '✓'; color: white; font-size: 0.7rem; font-weight: 700; }
+  .m-check.checked + .m-text { text-decoration: line-through; color: var(--text-muted); }
+  .m-text { transition: all 150ms var(--ease-out); }
+
+  @media (max-width: 480px) {
+    body { padding: 16px 12px; }
+    header h1 { font-size: 1.4rem; }
+    .goal-strip { gap: 8px; }
+    .goal-item { padding: 8px 12px; min-width: 75px; }
+    .meal-section { padding: 16px; }
+    .total-grid { gap: 24px; }
+    .tab { padding: 8px 3px; font-size: 0.65rem; min-width: 32px; }
+    .meal-item { padding: 8px 10px; }
+    .time-block { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎯 My Diet Plan</h1>
+    <p>47 kg → 53 kg in 6 months | Tap items as you eat them</p>
+  </header>
+
+  <div class="goal-strip">
+    <div class="goal-item"><div class="value">80g</div><div class="label">Protein Goal</div></div>
+    <div class="goal-item"><div class="value">2000+</div><div class="label">Calories</div></div>
+    <div class="goal-item"><div class="value">8/10</div><div class="label">Energy Goal</div></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-day="mon" role="tab">Mon</button>
+    <button class="tab" data-day="tue" role="tab">Tue</button>
+    <button class="tab" data-day="wed" role="tab">Wed</button>
+    <button class="tab" data-day="thu" role="tab">Thu</button>
+    <button class="tab" data-day="fri" role="tab">Fri</button>
+    <button class="tab" data-day="sat" role="tab">Sat</button>
+    <button class="tab" data-day="sun" role="tab">Sun</button>
+    <button class="tab" data-view="weekly" role="tab">🛒<span class="day-num">Weekly</span></button>
+    <button class="tab" data-view="monthly" role="tab">🛍️<span class="day-num">Monthly</span></button>
+  </div>
+
+  <!-- MONDAY -->
+  <div class="day-content active" data-day="mon">
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌅 Breakfast</h3><span class="meal-time">7:20 AM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="12" data-cal="140" data-day="mon"><div class="item-check"></div><span class="item-text">2 Boiled Eggs</span><span class="item-protein">+12g</span></li>
+        <li class="meal-item" data-protein="8" data-cal="150" data-day="mon"><div class="item-check"></div><span class="item-text">1 Glass Milk</span><span class="item-protein">+8g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏢 Lunch</h3><span class="meal-time">1:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="28" data-cal="380" data-day="mon"><div class="item-check"></div><span class="item-text">Chicken Sandwich (chicken + mayo + pepper)</span><span class="item-protein">+28g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏠 Evening</h3><span class="meal-time">7:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="8" data-cal="150" data-day="mon"><div class="item-check"></div><span class="item-text">1 Glass Milk ya Yogurt</span><span class="item-protein">+8g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Dinner</h3><span class="meal-time">8:30 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="25" data-cal="320" data-day="mon"><div class="item-check"></div><span class="item-text">Chicken Sabzi</span><span class="item-protein">+25g</span></li>
+        <li class="meal-item" data-protein="4" data-cal="160" data-day="mon"><div class="item-check"></div><span class="item-text">2 Roti</span><span class="item-protein">+4g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Late Snack</h3><span class="meal-time">10:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="14" data-cal="320" data-day="mon"><div class="item-check"></div><span class="item-text">Banana Shake (Milk + Banana + PB)</span><span class="item-protein">+14g</span></li>
+      </ul>
+    </div>
+    <div class="tip-box">👆 Tap each item after eating. Totals update live below.</div>
+    <div class="daily-total" id="total-mon">
+      <h3>Daily Totals</h3>
+      <div class="total-grid">
+        <div class="total-item"><div class="number protein-num" id="protein-mon">0g</div><div class="unit">protein</div></div>
+        <div class="total-item"><div class="number cal-num" id="cal-mon">0</div><div class="unit">calories</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="bar-mon" style="width: 0%"></div></div>
+      <div class="progress-label" id="label-mon">Protein: 0/80g</div>
+      <button class="reset-btn" onclick="resetDay('mon')">Reset Day</button>
+    </div>
+  </div>
+
+  <!-- TUESDAY -->
+  <div class="day-content" data-day="tue">
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌅 Breakfast</h3><span class="meal-time">7:20 AM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="18" data-cal="280" data-day="tue"><div class="item-check"></div><span class="item-text">Cheese Omelette (2 eggs + cheese)</span><span class="item-protein">+18g</span></li>
+        <li class="meal-item" data-protein="3" data-cal="80" data-day="tue"><div class="item-check"></div><span class="item-text">1 Roti</span><span class="item-protein">+3g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏢 Lunch</h3><span class="meal-time">1:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="18" data-cal="320" data-day="tue"><div class="item-check"></div><span class="item-text">Egg Sandwich (2 eggs + mayo + pepper)</span><span class="item-protein">+18g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏠 Evening</h3><span class="meal-time">7:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="5" data-cal="100" data-day="tue"><div class="item-check"></div><span class="item-text">Yogurt (1 bowl)</span><span class="item-protein">+5g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Dinner</h3><span class="meal-time">8:30 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="9" data-cal="180" data-day="tue"><div class="item-check"></div><span class="item-text">Daal</span><span class="item-protein">+9g</span></li>
+        <li class="meal-item" data-protein="12" data-cal="140" data-day="tue"><div class="item-check"></div><span class="item-text">2 Boiled Eggs</span><span class="item-protein">+12g</span></li>
+        <li class="meal-item" data-protein="4" data-cal="160" data-day="tue"><div class="item-check"></div><span class="item-text">2 Roti</span><span class="item-protein">+4g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Late Snack</h3><span class="meal-time">10:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="2" data-cal="150" data-day="tue"><div class="item-check"></div><span class="item-text">1 Banana + Fruit</span><span class="item-protein">+2g</span></li>
+      </ul>
+    </div>
+    <div class="tip-box">👆 Tap each item after eating. Totals update live below.</div>
+    <div class="daily-total" id="total-tue">
+      <h3>Daily Totals</h3>
+      <div class="total-grid">
+        <div class="total-item"><div class="number protein-num" id="protein-tue">0g</div><div class="unit">protein</div></div>
+        <div class="total-item"><div class="number cal-num" id="cal-tue">0</div><div class="unit">calories</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="bar-tue" style="width: 0%"></div></div>
+      <div class="progress-label" id="label-tue">Protein: 0/80g</div>
+      <button class="reset-btn" onclick="resetDay('tue')">Reset Day</button>
+    </div>
+  </div>
+
+  <!-- WEDNESDAY -->
+  <div class="day-content" data-day="wed">
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌅 Breakfast</h3><span class="meal-time">7:20 AM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="12" data-cal="140" data-day="wed"><div class="item-check"></div><span class="item-text">2 Boiled Eggs</span><span class="item-protein">+12g</span></li>
+        <li class="meal-item" data-protein="8" data-cal="150" data-day="wed"><div class="item-check"></div><span class="item-text">1 Glass Milk</span><span class="item-protein">+8g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏢 Lunch</h3><span class="meal-time">1:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="28" data-cal="380" data-day="wed"><div class="item-check"></div><span class="item-text">Chicken Sandwich (chicken + mayo + pepper)</span><span class="item-protein">+28g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏠 Evening</h3><span class="meal-time">7:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="8" data-cal="150" data-day="wed"><div class="item-check"></div><span class="item-text">1 Glass Milk</span><span class="item-protein">+8g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Dinner</h3><span class="meal-time">8:30 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="26" data-cal="360" data-day="wed"><div class="item-check"></div><span class="item-text">Qeema</span><span class="item-protein">+26g</span></li>
+        <li class="meal-item" data-protein="4" data-cal="160" data-day="wed"><div class="item-check"></div><span class="item-text">2 Roti</span><span class="item-protein">+4g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Late Snack</h3><span class="meal-time">10:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="14" data-cal="320" data-day="wed"><div class="item-check"></div><span class="item-text">Banana Shake (Milk + Banana + PB)</span><span class="item-protein">+14g</span></li>
+      </ul>
+    </div>
+    <div class="tip-box">👆 Tap each item after eating. Totals update live below.</div>
+    <div class="daily-total" id="total-wed">
+      <h3>Daily Totals</h3>
+      <div class="total-grid">
+        <div class="total-item"><div class="number protein-num" id="protein-wed">0g</div><div class="unit">protein</div></div>
+        <div class="total-item"><div class="number cal-num" id="cal-wed">0</div><div class="unit">calories</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="bar-wed" style="width: 0%"></div></div>
+      <div class="progress-label" id="label-wed">Protein: 0/80g</div>
+      <button class="reset-btn" onclick="resetDay('wed')">Reset Day</button>
+    </div>
+  </div>
+
+  <!-- THURSDAY -->
+  <div class="day-content" data-day="thu">
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌅 Breakfast</h3><span class="meal-time">7:20 AM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="8" data-cal="190" data-day="thu"><div class="item-check"></div><span class="item-text">Peanut Butter on Roti</span><span class="item-protein">+8g</span></li>
+        <li class="meal-item" data-protein="8" data-cal="150" data-day="thu"><div class="item-check"></div><span class="item-text">1 Glass Milk</span><span class="item-protein">+8g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏢 Lunch</h3><span class="meal-time">1:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="22" data-cal="360" data-day="thu"><div class="item-check"></div><span class="item-text">Cheese Omelette Sandwich</span><span class="item-protein">+22g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏠 Evening</h3><span class="meal-time">7:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="5" data-cal="100" data-day="thu"><div class="item-check"></div><span class="item-text">Yogurt (1 bowl)</span><span class="item-protein">+5g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Dinner</h3><span class="meal-time">8:30 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="25" data-cal="320" data-day="thu"><div class="item-check"></div><span class="item-text">Chicken Sabzi</span><span class="item-protein">+25g</span></li>
+        <li class="meal-item" data-protein="4" data-cal="160" data-day="thu"><div class="item-check"></div><span class="item-text">2 Roti</span><span class="item-protein">+4g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Late Snack</h3><span class="meal-time">10:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="2" data-cal="180" data-day="thu"><div class="item-check"></div><span class="item-text">Apple + Banana</span><span class="item-protein">+2g</span></li>
+      </ul>
+    </div>
+    <div class="tip-box">👆 Tap each item after eating. Totals update live below.</div>
+    <div class="daily-total" id="total-thu">
+      <h3>Daily Totals</h3>
+      <div class="total-grid">
+        <div class="total-item"><div class="number protein-num" id="protein-thu">0g</div><div class="unit">protein</div></div>
+        <div class="total-item"><div class="number cal-num" id="cal-thu">0</div><div class="unit">calories</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="bar-thu" style="width: 0%"></div></div>
+      <div class="progress-label" id="label-thu">Protein: 0/80g</div>
+      <button class="reset-btn" onclick="resetDay('thu')">Reset Day</button>
+    </div>
+  </div>
+
+  <!-- FRIDAY -->
+  <div class="day-content" data-day="fri">
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌅 Breakfast</h3><span class="meal-time">7:20 AM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="12" data-cal="140" data-day="fri"><div class="item-check"></div><span class="item-text">2 Boiled Eggs</span><span class="item-protein">+12g</span></li>
+        <li class="meal-item" data-protein="8" data-cal="150" data-day="fri"><div class="item-check"></div><span class="item-text">1 Glass Milk</span><span class="item-protein">+8g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏢 Lunch</h3><span class="meal-time">1:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="28" data-cal="380" data-day="fri"><div class="item-check"></div><span class="item-text">Chicken Sandwich (chicken + mayo + pepper)</span><span class="item-protein">+28g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🏠 Evening</h3><span class="meal-time">7:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="8" data-cal="150" data-day="fri"><div class="item-check"></div><span class="item-text">1 Glass Milk</span><span class="item-protein">+8g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Dinner</h3><span class="meal-time">8:30 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="9" data-cal="160" data-day="fri"><div class="item-check"></div><span class="item-text">Sabzi + Daal</span><span class="item-protein">+9g</span></li>
+        <li class="meal-item" data-protein="12" data-cal="140" data-day="fri"><div class="item-check"></div><span class="item-text">2 Boiled Eggs</span><span class="item-protein">+12g</span></li>
+        <li class="meal-item" data-protein="4" data-cal="160" data-day="fri"><div class="item-check"></div><span class="item-text">2 Roti</span><span class="item-protein">+4g</span></li>
+      </ul>
+    </div>
+    <div class="meal-section">
+      <div class="meal-header"><h3>🌙 Late Snack</h3><span class="meal-time">10:00 PM</span></div>
+      <ul class="meal-items">
+        <li class="meal-item" data-protein="14" data-cal="320" data-day="fri"><div class="item-check"></div><span class="item-text">Banana Shake (Milk + Banana + PB)</span><span class="item-protein">+14g</span></li>
+      </ul>
+    </div>
+    <div class="tip-box">👆 Tap each item after eating. Totals update live below.</div>
+    <div class="daily-total" id="total-fri">
+      <h3>Daily Totals</h3>
+      <div class="total-grid">
+        <div class="total-item"><div class="number protein-num" id="protein-fri">0g</div><div class="unit">protein</div></div>
+        <div class="total-item"><div class="number cal-num" id="cal-fri">0</div><div class="unit">calories</div></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="bar-fri" style="width: 0%"></div></div>
+      <div class="progress-label" id="label-fri">Protein: 0/80g</div>
+      <button class="reset-btn" onclick="resetDay('fri')">Reset Day</button>
+    </div>
+  </div>
+
+  <!-- SATURDAY -->
+  <div class="day-content" data-day="sat">
+    <div class="weekend-banner sat">
+      <div class="banner-icon">🟦</div>
+      <div class="banner-text">
+        <h2>Saturday: Reset Home</h2>
+        <p>Cleaning + Laundry + Environment Fix</p>
+      </div>
+    </div>
+
+    <div class="time-block" data-group="sat">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">9:00 AM</div><div class="block-title">💧 Wake Up + Water</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sat">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">9:15 – 10:15 AM</div><div class="block-title">🧺 Laundry</div></div>
+      </div>
+      <ul class="block-tasks"><li>Family clothes wash</li><li>Dry set karna</li></ul>
+    </div>
+    <div class="time-block" data-group="sat">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">10:15 – 11:00 AM</div><div class="block-title">🧹 Room Cleaning</div></div>
+      </div>
+      <ul class="block-tasks"><li>Room tidy</li><li>Light dusting</li></ul>
+    </div>
+    <div class="time-block" data-group="sat">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">11:00 – 11:30 AM</div><div class="block-title">🚿 Bathroom Cleaning</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sat">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">11:30 – 12:00 PM</div><div class="block-title">🛏️ Bedsheet + Pillow Covers Change</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sat">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">12:00 – 12:20 PM</div><div class="block-title">🧊 Fridge Check</div></div>
+      </div>
+      <ul class="block-tasks"><li>Old items remove</li><li>Simple organize</li></ul>
+    </div>
+
+    <div class="free-time-block">
+      <div class="ft-icon">😌</div>
+      <div class="ft-title">12:20 PM onward: FREE TIME</div>
+      <div class="ft-sub">Rest · Phone · Family time · Sleep</div>
+    </div>
+
+    <div class="weekend-progress">
+      <div class="wp-label">Saturday Tasks Progress</div>
+      <div class="wp-bar"><div class="wp-fill sat-fill" id="sat-progress" style="width: 0%"></div></div>
+      <div class="wp-count" id="sat-count">0/6 done</div>
+    </div>
+  </div>
+
+  <!-- SUNDAY -->
+  <div class="day-content" data-day="sun">
+    <div class="weekend-banner sun">
+      <div class="banner-icon">🟩</div>
+      <div class="banner-text">
+        <h2>Sunday: Reset Self + Week Prep</h2>
+        <p>Body care + Meal Prep + Office Readiness</p>
+      </div>
+    </div>
+
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">9:00 AM</div><div class="block-title">💧 Wake Up</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">9:15 – 9:45 AM</div><div class="block-title">🥥 Hair Oiling</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">9:45 – 10:15 AM</div><div class="block-title">🧺 Laundry (if needed)</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">10:15 – 11:45 AM</div><div class="block-title">🍱 MEAL PREP (Main Task)</div></div>
+      </div>
+      <ul class="block-tasks"><li>Sandwich Paste: Chicken + Mayo + Black Pepper mix, fridge</li><li>Store + Monday lunch pack</li></ul>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">11:45 – 12:15 PM</div><div class="block-title">🚿 Shower + Hair Wash</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">12:15 – 12:35 PM</div><div class="block-title">🧖 Skin Care (scrub/mask)</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">12:35 – 1:00 PM</div><div class="block-title">🍽️ Rest / Snack</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">1:00 – 1:20 PM</div><div class="block-title">👕 Wardrobe + Office Clothes Ready</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">1:20 – 1:40 PM</div><div class="block-title">💼 Office Prep</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">1:40 – 2:10 PM</div><div class="block-title">🧹 Room Reset (light tidy)</div></div>
+      </div>
+    </div>
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">2:10 – 2:30 PM</div><div class="block-title">🦶 Foot Care</div></div>
+      </div>
+    </div>
+
+    <div class="free-time-block">
+      <div class="ft-icon">😌</div>
+      <div class="ft-title">2:30 – 7:00 PM: FULL REST TIME</div>
+      <div class="ft-sub">Sleep · Relax · Family · Phone · TV</div>
+    </div>
+
+    <div class="time-block" data-group="sun">
+      <div class="time-block-header" onclick="toggleBlock(this)">
+        <div class="time-block-check"></div>
+        <div class="block-info"><div class="block-time">7:00 – 7:30 PM</div><div class="block-title">🌙 Light Monday Reset</div></div>
+      </div>
+      <ul class="block-tasks"><li>Quick check everything ready</li><li>Mentally prepare for Monday</li></ul>
+    </div>
+
+    <div class="bag-checklist">
+      <h4>🎒 Office Bag (Kal ke liye ready)</h4>
+      <ul>
+        <li>✅ Lunch</li>
+        <li>✅ Spoon</li>
+        <li>✅ Tissue</li>
+        <li>✅ Water Bottle</li>
+      </ul>
+    </div>
+
+    <div class="meal-section" style="margin-top: 16px;">
+      <div class="meal-header"><h3>🍽️ Meals Today</h3><span class="meal-time">Prep Day</span></div>
+      <ul class="meal-items" style="list-style:none;">
+        <li class="meal-item" data-protein="12" data-cal="140" data-day="sun-meal"><div class="item-check"></div><span class="item-text">Breakfast: Eggs + Milk</span><span class="item-protein">+12g</span></li>
+        <li class="meal-item" data-protein="20" data-cal="300" data-day="sun-meal"><div class="item-check"></div><span class="item-text">Lunch: jo prep mein bana hai</span><span class="item-protein">+20g</span></li>
+        <li class="meal-item" data-protein="20" data-cal="400" data-day="sun-meal"><div class="item-check"></div><span class="item-text">Dinner: ghar ka khana + 2 eggs</span><span class="item-protein">+20g</span></li>
+      </ul>
+    </div>
+
+    <div class="daily-total" style="border-color: var(--protein-light);">
+      <h3>⚠️ 30 Day Challenge</h3>
+      <div style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6; text-align: left; max-width: 400px; margin: 0 auto;">
+        <p>❌ Breakfast skip nahi</p>
+        <p>❌ Lunch skip nahi</p>
+        <p style="margin-top: 4px;">✅ Har din kam az kam <strong>2 eggs</strong> zaroor</p>
+      </div>
+    </div>
+
+    <div class="weekend-progress">
+      <div class="wp-label">Sunday Tasks Progress</div>
+      <div class="wp-bar"><div class="wp-fill sun-fill" id="sun-progress" style="width: 0%"></div></div>
+      <div class="wp-count" id="sun-count">0/12 done</div>
+    </div>
+  </div>
+
+  <!-- WEEKLY -->
+  <div class="weekly-content" data-view="weekly">
+    <div class="shop-banner weekly">
+      <div class="banner-icon">🛒</div>
+      <div class="banner-text">
+        <h2>Weekly: What to Buy</h2>
+        <p>Har hafta ye cheezein leni hain (Saturday ko kharid lo)</p>
+      </div>
+    </div>
+
+    <div class="shop-card">
+      <h3>🥩 Protein</h3>
+      <ul class="shop-list">
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Egg</span></li>
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Chicken: 700g</span></li>
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Black pepper</span></li>
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Qeema: 500g</span></li>
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Chana Daal: half(kg)</span></li>
+      </ul>
+    </div>
+
+    <div class="shop-card">
+      <h3>🍞 Carbs</h3>
+      <ul class="shop-list">
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Bread: 1 Loaf</span></li>
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Oats (optional)</span></li>
+      </ul>
+    </div>
+
+    <div class="shop-card">
+      <h3>🍌 Fruits</h3>
+      <ul class="shop-list">
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">6 Bananas</span></li>
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">4 Apples</span></li>
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Seasonal Fruit</span></li>
+      </ul>
+    </div>
+
+    <div class="shop-card">
+      <h3>🥬 Vegetables (sandwiches ke liye)</h3>
+      <ul class="shop-list">
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Cucumber</span></li>
+        <!-- <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Tomato</span></li> -->
+        <li><div class="s-check" onclick="this.classList.toggle('checked')"></div><span class="s-text">Lettuce</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- MONTHLY -->
+  <div class="monthly-content" data-view="monthly">
+    <div class="shop-banner monthly">
+      <div class="banner-icon">🛍️</div>
+      <div class="banner-text">
+        <h2>Monthly Essentials</h2>
+        <p>Personal care + kitchen items (separate from weekly grocery)</p>
+      </div>
+    </div>
+
+    <div class="shop-card">
+      <h3>🧴 Personal Care</h3>
+      <ul class="shop-list">
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Shampoo</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Soap</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Toothpaste</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Face Wash</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Moisturizer</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Sunscreen</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Roll-On / Deodorant</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Hair Oil</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Tissue Roll</span></li>
+      </ul>
+    </div>
+
+    <div class="shop-card">
+      <h3>🍽️ Kitchen (Monthly Stock)</h3>
+      <ul class="shop-list">
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Cheese Slices</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Peanut Butter</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Ketchup</span></li>
+        <li><div class="m-check" onclick="this.classList.toggle('checked')"></div><span class="m-text">Mayo Sauce</span></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  const tabs = document.querySelectorAll('.tab');
+  const dayContents = document.querySelectorAll('.day-content');
+  const weeklyContent = document.querySelector('.weekly-content');
+  const monthlyContent = document.querySelector('.monthly-content');
+
+  function setActiveTab(target) {
+    tabs.forEach(tab => tab.classList.toggle('active', tab === target));
+    dayContents.forEach(content => content.classList.remove('active'));
+    if (weeklyContent) weeklyContent.classList.remove('active');
+    if (monthlyContent) monthlyContent.classList.remove('active');
+
+    if (target.dataset.day) {
+      const dayContent = document.querySelector(`.day-content[data-day="${target.dataset.day}"]`);
+      if (dayContent) dayContent.classList.add('active');
+    } else if (target.dataset.view === 'weekly' && weeklyContent) {
+      weeklyContent.classList.add('active');
+    } else if (target.dataset.view === 'monthly' && monthlyContent) {
+      monthlyContent.classList.add('active');
+    }
+  }
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => setActiveTab(tab));
+  });
+
+  // Highlight today
+  const days = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+  const today = days[new Date().getDay()];
+  const todayTab = document.querySelector(`.tab[data-day="${today}"]`);
+  if (todayTab) setActiveTab(todayTab);
+
+  // Meal tracking
+  const PROTEIN_GOAL = 80;
+
+  document.querySelectorAll('.meal-item').forEach(item => {
+    item.addEventListener('click', () => {
+      item.classList.toggle('eaten');
+      const day = item.dataset.day;
+      if (day && !day.includes('sun-meal')) updateTotals(day);
+    });
+  });
+
+  function updateTotals(day) {
+    const items = document.querySelectorAll(`.meal-item[data-day="${day}"]`);
+    let totalProtein = 0, totalCal = 0;
+    items.forEach(item => {
+      if (item.classList.contains('eaten')) {
+        totalProtein += parseInt(item.dataset.protein);
+        totalCal += parseInt(item.dataset.cal);
+      }
+    });
+    const proteinEl = document.getElementById(`protein-${day}`);
+    if (!proteinEl) return;
+    proteinEl.textContent = `${totalProtein}g`;
+    document.getElementById(`cal-${day}`).textContent = totalCal.toLocaleString();
+    const pct = Math.min((totalProtein / PROTEIN_GOAL) * 100, 100);
+    document.getElementById(`bar-${day}`).style.width = `${pct}%`;
+    const label = document.getElementById(`label-${day}`);
+    const totalBox = document.getElementById(`total-${day}`);
+    if (totalProtein >= PROTEIN_GOAL) {
+      label.textContent = `Protein: ${totalProtein}/80g ✓ Goal hit!`;
+      label.classList.add('hit');
+      totalBox.classList.add('goal-hit');
+    } else {
+      label.textContent = `Protein: ${totalProtein}/80g`;
+      label.classList.remove('hit');
+      totalBox.classList.remove('goal-hit');
+    }
+  }
+
+  function resetDay(day) {
+    document.querySelectorAll(`.meal-item[data-day="${day}"]`).forEach(item => item.classList.remove('eaten'));
+    updateTotals(day);
+  }
+
+  // Weekend time blocks
+  function toggleBlock(header) {
+    const block = header.closest('.time-block');
+    block.classList.toggle('completed');
+    updateWeekendProgress(block.dataset.group);
+  }
+
+  function updateWeekendProgress(group) {
+    const blocks = document.querySelectorAll(`.time-block[data-group="${group}"]`);
+    const total = blocks.length;
+    let done = 0;
+    blocks.forEach(b => { if (b.classList.contains('completed')) done++; });
+    const pct = (done / total) * 100;
+    document.getElementById(`${group}-progress`).style.width = `${pct}%`;
+    document.getElementById(`${group}-count`).textContent = `${done}/${total} done`;
+  }
+</script>
+</body>
+</html>
